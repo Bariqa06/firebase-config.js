@@ -153,7 +153,7 @@
 
   <script type="module">
     import { db } from "./firebase-config.js";
-    import { ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { ref, set, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const QUESTION_DURATION_SEC = 40;
 
@@ -510,18 +510,26 @@
           options: currentMcq.options,
           ans: currentMcq.ans,
           qStartedAt: startedAt,
-          durationSec: QUESTION_DURATION_SEC
+          durationSec: QUESTION_DURATION_SEC,
+          showLeaderboard: false
         });
       } catch (err) {
         statusErr.textContent = `Firebase write error: ${err.message}`;
       }
     });
 
-    leaderboardBtn.addEventListener("click", () => {
+    leaderboardBtn.addEventListener("click", async () => {
       if (qIdx !== MCQS.length - 1) return;
+      statusErr.textContent = "";
       renderCelebrationScreen();
       celebrationCard.style.display = "block";
       celebrationCard.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      try {
+        await update(ref(db, "game"), { showLeaderboard: true });
+      } catch (err) {
+        statusErr.textContent = `Firebase leaderboard sync error: ${err.message}`;
+      }
     });
 
     reportBtn.addEventListener("click", () => {
@@ -577,7 +585,8 @@
           options: null,
           ans: "",
           qStartedAt: null,
-          durationSec: QUESTION_DURATION_SEC
+          durationSec: QUESTION_DURATION_SEC,
+          showLeaderboard: false
         });
         await set(ref(db, "answers"), null);
         await set(ref(db, "players"), null);
