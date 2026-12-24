@@ -495,14 +495,7 @@
         };
       });
 
-      const qCount = Math.max(
-        totalQuestionsCount,
-        QUESTION_ANSWERS.length,
-        ...Object.keys(answersSnapshot || {}).map(k => {
-          const match = /^q_(\d+)$/.exec(k);
-          return match ? Number(match[1]) + 1 : 0;
-        })
-      );
+      const qCount = Math.max(totalQuestionsCount, QUESTION_ANSWERS.length);
 
       for (let idx = 0; idx < qCount; idx++) {
         const rightOpt = getAnswerKeyForIndex(idx);
