@@ -184,7 +184,7 @@
     /* Mobile Leaderboard Screen */
     .lb-card {
       display: none;
-      background: rgba(8, 18, 42, 0.94);
+      background: rgba(8, 18, 42, 0.96);
       border: 2px solid #facc15;
       border-radius: 20px;
       padding: 20px 18px;
@@ -242,14 +242,14 @@
       color: #090d16;
       border: 2px solid #090d16;
       border-radius: 14px;
-      padding: 13px 16px;
+      padding: 14px 16px;
       text-align: center;
-      font-size: 18px;
+      font-size: 19px;
       font-weight: 800;
       box-shadow: 0 4px 0 #090d16;
     }
     .my-rank-detail {
-      margin-top: 4px;
+      margin-top: 5px;
       font-size: 15px;
       font-weight: 700;
       color: #1e293b;
@@ -476,7 +476,8 @@
     function computeStandings() {
       const stats = {};
 
-      Object.entries(playersSnapshot).forEach(([id, p]) => {
+      Object.entries(playersSnapshot || {}).forEach(([id, p]) => {
+        if (!p || typeof p !== "object") return;
         stats[id] = {
           pid: id,
           name: p.name || "Unknown",
@@ -487,22 +488,24 @@
       });
 
       QUESTION_ANSWERS.forEach((rightOpt, idx) => {
-        const qMap = answersSnapshot[`q_${idx}`] || {};
-        Object.values(qMap).forEach(ans => {
-          if (!stats[ans.pid]) {
-            stats[ans.pid] = {
-              pid: ans.pid,
+        const qMap = (answersSnapshot && answersSnapshot[`q_${idx}`]) || {};
+        Object.entries(qMap).forEach(([ansKey, ans]) => {
+          if (!ans || typeof ans !== "object") return;
+          const playerKey = ans.pid || ansKey;
+          if (!stats[playerKey]) {
+            stats[playerKey] = {
+              pid: playerKey,
               name: ans.pname || "Unknown",
               correct: 0,
               attempted: 0,
               fastestTime: Infinity
             };
           }
-          stats[ans.pid].attempted += 1;
+          stats[playerKey].attempted += 1;
           if (ans.choice === rightOpt) {
-            stats[ans.pid].correct += 1;
-            if (ans.ts && ans.ts < stats[ans.pid].fastestTime) {
-              stats[ans.pid].fastestTime = ans.ts;
+            stats[playerKey].correct += 1;
+            if (ans.ts && ans.ts < stats[playerKey].fastestTime) {
+              stats[playerKey].fastestTime = ans.ts;
             }
           }
         });
