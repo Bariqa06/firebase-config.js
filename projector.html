@@ -210,6 +210,8 @@
       }
     ];
 
+    const QUESTION_ANSWERS = MCQS.map(m => m.ans);
+
     const MOBILE_URL = new URL("./", window.location.href).href;
     const urlEl = document.getElementById("mobileJoinUrl");
     const qrContainer = document.getElementById("qrCodeContainer");
@@ -385,7 +387,8 @@
     function computeLeaderboard() {
       const stats = {};
 
-      Object.entries(playersData).forEach(([pid, p]) => {
+      Object.entries(playersData || {}).forEach(([pid, p]) => {
+        if (!p || typeof p !== "object") return;
         stats[pid] = {
           pid,
           name: p.name || "Unknown",
@@ -395,23 +398,25 @@
         };
       });
 
-      MCQS.forEach((mcq, idx) => {
-        const qMap = allAnswersData[`q_${idx}`] || {};
-        Object.values(qMap).forEach(ans => {
-          if (!stats[ans.pid]) {
-            stats[ans.pid] = {
-              pid: ans.pid,
+      QUESTION_ANSWERS.forEach((rightOpt, idx) => {
+        const qMap = (allAnswersData && allAnswersData[`q_${idx}`]) || {};
+        Object.entries(qMap).forEach(([ansKey, ans]) => {
+          if (!ans || typeof ans !== "object") return;
+          const playerKey = ans.pid || ansKey;
+          if (!stats[playerKey]) {
+            stats[playerKey] = {
+              pid: playerKey,
               name: ans.pname || "Unknown",
               correct: 0,
               attempted: 0,
               fastestTime: Infinity
             };
           }
-          stats[ans.pid].attempted += 1;
-          if (ans.choice === mcq.ans) {
-            stats[ans.pid].correct += 1;
-            if (ans.ts && ans.ts < stats[ans.pid].fastestTime) {
-              stats[ans.pid].fastestTime = ans.ts;
+          stats[playerKey].attempted += 1;
+          if (ans.choice === rightOpt) {
+            stats[playerKey].correct += 1;
+            if (ans.ts && ans.ts < stats[playerKey].fastestTime) {
+              stats[playerKey].fastestTime = ans.ts;
             }
           }
         });
@@ -525,6 +530,7 @@
           qText: currentMcq.q,
           options: currentMcq.options,
           ans: currentMcq.ans,
+          totalQuestions: MCQS.length,
           qStartedAt: startedAt,
           durationSec: QUESTION_DURATION_SEC,
           showLeaderboard: false
@@ -600,6 +606,7 @@
           qText: "",
           options: null,
           ans: "",
+          totalQuestions: MCQS.length,
           qStartedAt: null,
           durationSec: QUESTION_DURATION_SEC,
           showLeaderboard: false
