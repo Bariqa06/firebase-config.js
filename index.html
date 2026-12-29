@@ -26,7 +26,7 @@
       align-items: center;
       justify-content: center;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
     .bulb-icon {
       display: inline-flex;
@@ -110,7 +110,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      margin-bottom: 8px;
+      margin-bottom: 14px;
     }
     .tag { font-size: 18px; font-weight: 800; color: #fde047; text-align: left; }
     .m-timer {
@@ -125,6 +125,45 @@
     }
     .m-timer.warn { background: #fef08a; border-color: #f59e0b; color: #92400e; }
     .m-timer.expired { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+
+    /* Clean Standby Card ("Wait for a while") */
+    .wait-card {
+      background: rgba(8, 18, 42, 0.94);
+      border: 2px solid #facc15;
+      border-radius: 20px;
+      padding: 36px 22px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .wait-spinner {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 4px solid rgba(250, 204, 21, 0.25);
+      border-top-color: #facc15;
+      animation: spinWait 0.95s linear infinite;
+    }
+    @keyframes spinWait {
+      to { transform: rotate(360deg); }
+    }
+    .wait-text {
+      font-size: 22px;
+      font-weight: 800;
+      color: #fde047;
+      letter-spacing: 0.3px;
+    }
+    .wait-sub {
+      font-size: 14px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    /* Active Question View */
+    #activeQuestionArea { display: none; }
     .hint { font-size: 15px; color: #cbd5e1; margin-bottom: 14px; text-align: left; }
 
     /* Yellow Question Box */
@@ -134,11 +173,12 @@
       border-radius: 16px;
       padding: 16px 18px;
       margin-bottom: 16px;
-      font-size: 18px;
+      font-size: 19px;
       font-weight: 800;
       color: #090d16;
-      text-align: left;
-      line-height: 1.35;
+      text-align: right;
+      direction: rtl;
+      line-height: 1.45;
       box-shadow: 0 5px 0 #090d16;
       display: none;
     }
@@ -185,6 +225,7 @@
       color: #ffffff;
       font-size: 20px;
       font-weight: 800;
+      flex-shrink: 0;
     }
     button.opt[data-opt="A"] .opt-key { background: #16a34a; }
     button.opt[data-opt="B"] .opt-key { background: #2563eb; }
@@ -195,7 +236,14 @@
       background: rgba(9, 13, 22, 0.35);
     }
 
-    .opt-text { font-size: 18px; font-weight: 700; line-height: 1.3; }
+    .opt-text {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.35;
+      flex: 1;
+      text-align: right;
+      direction: rtl;
+    }
     .msg { margin-top: 16px; font-size: 17px; font-weight: 800; min-height: 24px; color: #f8fafc; line-height: 1.45; }
     .msg.ok-txt { color: #4ade80; }
     .msg.bad-txt { color: #fca5a5; }
@@ -298,16 +346,25 @@
         <div class="tag" id="userLabel"></div>
         <div class="m-timer" id="mobileTimer">40s</div>
       </div>
-      <div class="hint" id="qStatus">Waiting for the host to start the next question...</div>
-      <div class="q-banner" id="qBanner"></div>
-      <div class="grid">
-        <button class="opt" data-opt="A"><span class="opt-key">A</span><span class="opt-text" id="optTextA">Option A</span></button>
-        <button class="opt" data-opt="B"><span class="opt-key">B</span><span class="opt-text" id="optTextB">Option B</span></button>
-        <button class="opt" data-opt="C"><span class="opt-key">C</span><span class="opt-text" id="optTextC">Option C</span></button>
-        <button class="opt" data-opt="D"><span class="opt-key">D</span><span class="opt-text" id="optTextD">Option D</span></button>
+
+      <div class="wait-card" id="waitCard">
+        <div class="wait-spinner"></div>
+        <div class="wait-text" id="waitHeading">Wait for a while</div>
+        <div class="wait-sub" id="waitSub">Host is getting the next question ready</div>
       </div>
-      <div class="msg" id="feedbackMsg"></div>
-      <div class="right-ans-note" id="rightAnsNote"></div>
+
+      <div id="activeQuestionArea">
+        <div class="hint" id="qStatus"></div>
+        <div class="q-banner" id="qBanner"></div>
+        <div class="grid">
+          <button class="opt" data-opt="A"><span class="opt-key">A</span><span class="opt-text" id="optTextA">Option A</span></button>
+          <button class="opt" data-opt="B"><span class="opt-key">B</span><span class="opt-text" id="optTextB">Option B</span></button>
+          <button class="opt" data-opt="C"><span class="opt-key">C</span><span class="opt-text" id="optTextC">Option C</span></button>
+          <button class="opt" data-opt="D"><span class="opt-key">D</span><span class="opt-text" id="optTextD">Option D</span></button>
+        </div>
+        <div class="msg" id="feedbackMsg"></div>
+        <div class="right-ans-note" id="rightAnsNote"></div>
+      </div>
     </div>
 
     <div id="leaderboardScreen" class="lb-card">
@@ -326,7 +383,7 @@
     import { ref, set, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const DEFAULT_DURATION_SEC = 40;
-    const QUESTION_ANSWERS = ["C", "B", "A", "C", "B", "B", "B", "C", "B", "A"];
+    const QUESTION_ANSWERS = ["C", "B", "A", "D", "B", "B", "B", "C", "B", "A"];
     const DEFAULT_TOTAL_QUESTIONS = QUESTION_ANSWERS.length;
 
     const ROOM_CODES = {
@@ -359,6 +416,10 @@
 
     const joinBox = document.getElementById("joinBox");
     const padBox = document.getElementById("padBox");
+    const waitCard = document.getElementById("waitCard");
+    const waitHeading = document.getElementById("waitHeading");
+    const waitSub = document.getElementById("waitSub");
+    const activeQuestionArea = document.getElementById("activeQuestionArea");
     const leaderboardScreen = document.getElementById("leaderboardScreen");
     const lbRoomSubtitle = document.getElementById("lbRoomSubtitle");
     const mobileTop3List = document.getElementById("mobileTop3List");
@@ -397,6 +458,18 @@
         }
       }
       keysToRemove.forEach(k => localStorage.removeItem(k));
+    }
+
+    function setWaitingMode(isWaiting, subText = "Host is getting the next question ready") {
+      if (isWaiting) {
+        waitCard.style.display = "flex";
+        waitHeading.textContent = "Wait for a while";
+        waitSub.textContent = subText;
+        activeQuestionArea.style.display = "none";
+      } else {
+        waitCard.style.display = "none";
+        activeQuestionArea.style.display = "block";
+      }
     }
 
     function resetOptionStyles() {
@@ -685,7 +758,7 @@
           btn.style.display = "flex";
           el.textContent = optionsObj[letter];
         } else if (!optionsObj) {
-          btn.style.display = "flex";
+          btn.style.display = "none";
           el.textContent = defaultLabels[letter];
         } else {
           btn.style.display = "none";
@@ -762,7 +835,7 @@
           if (pid && pname) {
             registerPlayer();
           }
-          qStatus.textContent = idx === -1 ? "Session reset — waiting for next question..." : "Waiting for the host to start the next question...";
+          setWaitingMode(true, "Host is getting the next question ready");
           qBanner.style.display = "none";
           qBanner.textContent = "";
           applyOptions(null);
@@ -773,6 +846,7 @@
           registerPlayer();
         }
 
+        setWaitingMode(false);
         qStatus.textContent = `Question #${idx + 1} is live — choose your option:`;
         qBanner.style.display = "block";
         qBanner.textContent = game.qText || `Question #${idx + 1}`;
@@ -802,6 +876,7 @@
     async function showPad() {
       if (!activeRoom || !pid || !pname) return;
       userLabel.textContent = `${pname} • ${activeRoom.title}`;
+      setWaitingMode(currentQ < 0);
       attachRoomListeners();
       await registerPlayer();
       syncActiveScreen();
