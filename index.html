@@ -53,13 +53,21 @@
       text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
     }
 
-    /* Join Card */
+    /* Join & Auth Card */
     .join-card {
       background: rgba(8, 18, 42, 0.92);
       border: 2px solid #facc15;
       border-radius: 20px;
       padding: 22px 20px;
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+    }
+    .field-label {
+      display: block;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 800;
+      color: #fde047;
+      margin-bottom: 6px;
     }
     input {
       width: 100%;
@@ -73,6 +81,10 @@
       margin-bottom: 14px;
       box-sizing: border-box;
     }
+    .code-input {
+      letter-spacing: 3px;
+      text-transform: lowercase;
+    }
     button.join {
       width: 100%;
       padding: 15px;
@@ -84,6 +96,13 @@
       font-weight: 800;
       cursor: pointer;
     }
+    .auth-error {
+      margin-top: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #fca5a5;
+      min-height: 20px;
+    }
 
     /* Top Bar & Timer */
     .pad-top {
@@ -93,7 +112,7 @@
       gap: 10px;
       margin-bottom: 8px;
     }
-    .tag { font-size: 19px; font-weight: 800; color: #fde047; }
+    .tag { font-size: 18px; font-weight: 800; color: #fde047; text-align: left; }
     .m-timer {
       font-size: 16px;
       font-weight: 800;
@@ -102,6 +121,7 @@
       background: #ffffff;
       color: #050e24;
       border: 2px solid #facc15;
+      flex-shrink: 0;
     }
     .m-timer.warn { background: #fef08a; border-color: #f59e0b; color: #92400e; }
     .m-timer.expired { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
@@ -264,9 +284,13 @@
     </div>
 
     <div id="joinBox" class="join-card">
-      <p style="color:#e2e8f0; margin-top:0; margin-bottom:20px; font-size:16px;">Watch the question on the screen, enter your name, and join.</p>
+      <p style="color:#e2e8f0; margin-top:0; margin-bottom:18px; font-size:16px;">Enter your 4-digit room code and your name before joining the quiz.</p>
+      <label class="field-label" for="roomCodeInput">4-Digit Room Code</label>
+      <input id="roomCodeInput" class="code-input" type="text" maxlength="4" placeholder="Enter 4-digit room code" autocomplete="off" />
+      <label class="field-label" for="nameInput">Your Name</label>
       <input id="nameInput" type="text" placeholder="Enter your name" autocomplete="off" />
       <button class="join" id="joinBtn">Join Quiz</button>
+      <div id="authErrorMsg" class="auth-error"></div>
     </div>
 
     <div id="padBox" style="display:none;">
@@ -288,7 +312,7 @@
 
     <div id="leaderboardScreen" class="lb-card">
       <h2 class="lb-title">Leaderboard — Top 3</h2>
-      <p class="lb-sub">Live standings synced from the projector</p>
+      <p class="lb-sub" id="lbRoomSubtitle">Live standings synced from the projector</p>
       <div class="top3-list" id="mobileTop3List"></div>
       <div class="my-rank-box" id="myRankBanner">
         <div id="myRankText">Your Rank: —</div>
@@ -305,8 +329,19 @@
     const QUESTION_ANSWERS = ["C", "B", "A", "C", "B", "B", "B", "C", "B", "A"];
     const DEFAULT_TOTAL_QUESTIONS = QUESTION_ANSWERS.length;
 
-    let pid = localStorage.getItem("quiz_demo_pid");
-    let pname = localStorage.getItem("quiz_demo_pname");
+    const ROOM_CODES = {
+      "1234": { id: "ROOM_A", title: "Room A" },
+      "abcd": { id: "ROOM_B", title: "Room B" },
+      "5678": { id: "ROOM_C", title: "Room C" },
+      "wxyz": { id: "ROOM_D", title: "Room D" }
+    };
+
+    let activeRoom = null;
+    let pid = localStorage.getItem("quiz_room_pid_v1");
+    let pname = localStorage.getItem("quiz_room_pname_v1");
+    let unsubPlayers = null;
+    let unsubAnswers = null;
+    let unsubGame = null;
     let currentQ = -1;
     let totalQuestionsCount = DEFAULT_TOTAL_QUESTIONS;
     let qStartedAt = null;
@@ -325,11 +360,14 @@
     const joinBox = document.getElementById("joinBox");
     const padBox = document.getElementById("padBox");
     const leaderboardScreen = document.getElementById("leaderboardScreen");
+    const lbRoomSubtitle = document.getElementById("lbRoomSubtitle");
     const mobileTop3List = document.getElementById("mobileTop3List");
     const myRankText = document.getElementById("myRankText");
     const myRankDetail = document.getElementById("myRankDetail");
+    const roomCodeInput = document.getElementById("roomCodeInput");
     const nameInput = document.getElementById("nameInput");
     const joinBtn = document.getElementById("joinBtn");
+    const authErrorMsg = document.getElementById("authErrorMsg");
     const userLabel = document.getElementById("userLabel");
     const mobileTimer = document.getElementById("mobileTimer");
     const qStatus = document.getElementById("qStatus");
@@ -340,15 +378,21 @@
 
     const defaultLabels = { A: "Option A", B: "Option B", C: "Option C", D: "Option D" };
 
+    function roomPath(sub) {
+      return `rooms/${activeRoom.id}/${sub}`;
+    }
+
     function lockKey(qIndex, playerId) {
-      return `quiz_locked_q_${qIndex}_${playerId}`;
+      const rKey = activeRoom ? activeRoom.id : "NO_ROOM";
+      return `quiz_locked_${rKey}_q_${qIndex}_${playerId}`;
     }
 
     function clearAllSavedLocks() {
+      const prefix = activeRoom ? `quiz_locked_${activeRoom.id}_` : "quiz_locked_";
       const keysToRemove = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith("quiz_locked_q_")) {
+        if (k && k.startsWith(prefix)) {
           keysToRemove.push(k);
         }
       }
@@ -544,6 +588,10 @@
       const topLabels = ["1st", "2nd", "3rd"];
       const denom = totalQuestionsCount || DEFAULT_TOTAL_QUESTIONS;
 
+      if (activeRoom) {
+        lbRoomSubtitle.textContent = `${activeRoom.title} standings synced from the projector`;
+      }
+
       mobileTop3List.innerHTML = "";
       [0, 1, 2].forEach((i) => {
         const item = sorted[i];
@@ -571,7 +619,7 @@
     }
 
     function syncActiveScreen() {
-      if (!pid || !pname) {
+      if (!activeRoom || !pid || !pname) {
         joinBox.style.display = "block";
         padBox.style.display = "none";
         leaderboardScreen.style.display = "none";
@@ -590,7 +638,7 @@
     }
 
     async function syncLockForCurrentQuestion(qIndex) {
-      if (qIndex < 0 || !pid) {
+      if (!activeRoom || qIndex < 0 || !pid) {
         answeredQ = null;
         lockedChoice = null;
         resetOptionStyles();
@@ -605,7 +653,7 @@
       }
 
       try {
-        const snap = await get(ref(db, `answers/q_${qIndex}/${pid}`));
+        const snap = await get(ref(db, roomPath(`answers/q_${qIndex}/${pid}`)));
         if (token !== qCheckToken || qIndex !== currentQ) return;
         const existing = snap.val();
         if (existing && existing.choice) {
@@ -647,116 +695,162 @@
     }
 
     async function registerPlayer() {
-      if (!pid || !pname) return;
+      if (!activeRoom || !pid || !pname) return;
       try {
-        await set(ref(db, `players/${pid}`), {
+        await set(ref(db, roomPath(`players/${pid}`)), {
           name: pname,
+          roomId: activeRoom.id,
           joinedAt: Date.now()
         });
       } catch (_) {}
     }
 
-    function showPad() {
-      userLabel.textContent = pname;
-      registerPlayer();
+    function detachRoomListeners() {
+      if (typeof unsubPlayers === "function") {
+        unsubPlayers();
+        unsubPlayers = null;
+      }
+      if (typeof unsubAnswers === "function") {
+        unsubAnswers();
+        unsubAnswers = null;
+      }
+      if (typeof unsubGame === "function") {
+        unsubGame();
+        unsubGame = null;
+      }
+    }
+
+    function attachRoomListeners() {
+      detachRoomListeners();
+      if (!activeRoom) return;
+
+      unsubPlayers = onValue(ref(db, roomPath("players")), (snap) => {
+        playersSnapshot = snap.val() || {};
+        if (showLeaderboardActive) renderMobileLeaderboard();
+      });
+
+      unsubAnswers = onValue(ref(db, roomPath("answers")), (snap) => {
+        answersSnapshot = snap.val() || {};
+        if (showLeaderboardActive) renderMobileLeaderboard();
+      });
+
+      unsubGame = onValue(ref(db, roomPath("game")), (snap) => {
+        const game = snap.val() || {};
+        const idx = typeof game.qIndex === "number" ? game.qIndex : -1;
+        correctAns = game.ans || "";
+        if (typeof game.totalQuestions === "number" && game.totalQuestions > 0) {
+          totalQuestionsCount = game.totalQuestions;
+        }
+        qDurationSec = typeof game.durationSec === "number" ? game.durationSec : DEFAULT_DURATION_SEC;
+        showLeaderboardActive = Boolean(game.showLeaderboard);
+
+        const questionChanged = idx !== currentQ;
+        const startChanged = game.qStartedAt !== qStartedAt;
+        currentQ = idx;
+
+        syncActiveScreen();
+
+        if (idx < 0) {
+          stopMobileTimer();
+          qStartedAt = null;
+          timeExpired = false;
+          updateMobileTimer();
+          clearAllSavedLocks();
+          answeredQ = null;
+          lockedChoice = null;
+          resetOptionStyles();
+          if (pid && pname) {
+            registerPlayer();
+          }
+          qStatus.textContent = idx === -1 ? "Session reset — waiting for next question..." : "Waiting for the host to start the next question...";
+          qBanner.style.display = "none";
+          qBanner.textContent = "";
+          applyOptions(null);
+          return;
+        }
+
+        if (pid && pname && questionChanged) {
+          registerPlayer();
+        }
+
+        qStatus.textContent = `Question #${idx + 1} is live — choose your option:`;
+        qBanner.style.display = "block";
+        qBanner.textContent = game.qText || `Question #${idx + 1}`;
+        applyOptions(game.options);
+
+        if (questionChanged || startChanged) {
+          if (game.qStartedAt) {
+            startMobileTimer(game.qStartedAt, qDurationSec);
+          } else {
+            stopMobileTimer();
+            qStartedAt = null;
+            timeExpired = false;
+            updateMobileTimer();
+          }
+        }
+
+        if (questionChanged) {
+          syncLockForCurrentQuestion(idx);
+        } else if (answeredQ === idx && lockedChoice) {
+          applyLockedState(lockedChoice);
+        } else if (timeExpired) {
+          applyTimeUpState();
+        }
+      });
+    }
+
+    async function showPad() {
+      if (!activeRoom || !pid || !pname) return;
+      userLabel.textContent = `${pname} • ${activeRoom.title}`;
+      attachRoomListeners();
+      await registerPlayer();
       syncActiveScreen();
     }
 
-    if (pid && pname) {
+    const savedRoomCode = (localStorage.getItem("quiz_room_code_v1") || "").toLowerCase();
+    if (savedRoomCode && ROOM_CODES[savedRoomCode]) {
+      roomCodeInput.value = savedRoomCode;
+    }
+    if (pname) {
+      nameInput.value = pname;
+    }
+
+    if (savedRoomCode && ROOM_CODES[savedRoomCode] && pid && pname) {
+      activeRoom = { ...ROOM_CODES[savedRoomCode], code: savedRoomCode };
       showPad();
     }
 
     joinBtn.addEventListener("click", async () => {
-      const val = nameInput.value.trim();
-      if (!val) return alert("Please enter your name first.");
-      pname = val;
+      const codeVal = roomCodeInput.value.trim().toLowerCase();
+      const nameVal = nameInput.value.trim();
+
+      if (!ROOM_CODES[codeVal]) {
+        authErrorMsg.textContent = "Invalid 4-digit room code. Please enter your room code.";
+        return;
+      }
+      if (!nameVal) {
+        authErrorMsg.textContent = "Please enter your name first.";
+        return;
+      }
+
+      authErrorMsg.textContent = "";
+      activeRoom = { ...ROOM_CODES[codeVal], code: codeVal };
+      pname = nameVal;
       pid = "u_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-      localStorage.setItem("quiz_demo_pid", pid);
-      localStorage.setItem("quiz_demo_pname", pname);
-      showPad();
-      await registerPlayer();
+
+      localStorage.setItem("quiz_room_code_v1", codeVal);
+      localStorage.setItem("quiz_room_pid_v1", pid);
+      localStorage.setItem("quiz_room_pname_v1", pname);
+
+      await showPad();
       if (currentQ >= 0) {
         syncLockForCurrentQuestion(currentQ);
       }
     });
 
-    onValue(ref(db, "players"), (snap) => {
-      playersSnapshot = snap.val() || {};
-      if (showLeaderboardActive) renderMobileLeaderboard();
-    });
-
-    onValue(ref(db, "answers"), (snap) => {
-      answersSnapshot = snap.val() || {};
-      if (showLeaderboardActive) renderMobileLeaderboard();
-    });
-
-    onValue(ref(db, "game"), (snap) => {
-      const game = snap.val() || {};
-      const idx = typeof game.qIndex === "number" ? game.qIndex : -1;
-      correctAns = game.ans || "";
-      if (typeof game.totalQuestions === "number" && game.totalQuestions > 0) {
-        totalQuestionsCount = game.totalQuestions;
-      }
-      qDurationSec = typeof game.durationSec === "number" ? game.durationSec : DEFAULT_DURATION_SEC;
-      showLeaderboardActive = Boolean(game.showLeaderboard);
-
-      const questionChanged = idx !== currentQ;
-      const startChanged = game.qStartedAt !== qStartedAt;
-      currentQ = idx;
-
-      syncActiveScreen();
-
-      if (idx < 0) {
-        stopMobileTimer();
-        qStartedAt = null;
-        timeExpired = false;
-        updateMobileTimer();
-        clearAllSavedLocks();
-        answeredQ = null;
-        lockedChoice = null;
-        resetOptionStyles();
-        if (pid && pname) {
-          registerPlayer();
-        }
-        qStatus.textContent = idx === -1 ? "Session reset — waiting for next question..." : "Waiting for the host to start the next question...";
-        qBanner.style.display = "none";
-        qBanner.textContent = "";
-        applyOptions(null);
-        return;
-      }
-
-      if (pid && pname && questionChanged) {
-        registerPlayer();
-      }
-
-      qStatus.textContent = `Question #${idx + 1} is live — choose your option:`;
-      qBanner.style.display = "block";
-      qBanner.textContent = game.qText || `Question #${idx + 1}`;
-      applyOptions(game.options);
-
-      if (questionChanged || startChanged) {
-        if (game.qStartedAt) {
-          startMobileTimer(game.qStartedAt, qDurationSec);
-        } else {
-          stopMobileTimer();
-          qStartedAt = null;
-          timeExpired = false;
-          updateMobileTimer();
-        }
-      }
-
-      if (questionChanged) {
-        syncLockForCurrentQuestion(idx);
-      } else if (answeredQ === idx && lockedChoice) {
-        applyLockedState(lockedChoice);
-      } else if (timeExpired) {
-        applyTimeUpState();
-      }
-    });
-
     opts.forEach(btn => {
       btn.addEventListener("click", () => {
-        if (!pid || currentQ < 0) {
+        if (!activeRoom || !pid || currentQ < 0) {
           feedbackMsg.textContent = "No active question yet.";
           return;
         }
@@ -773,9 +867,10 @@
         localStorage.setItem(lockKey(currentQ, pid), chosen);
         applyLockedState(chosen);
 
-        set(ref(db, `answers/q_${currentQ}/${pid}`), {
+        set(ref(db, roomPath(`answers/q_${currentQ}/${pid}`)), {
           pid,
           pname,
+          roomId: activeRoom.id,
           choice: chosen,
           ts: Date.now()
         });
