@@ -182,7 +182,6 @@
 
     const QUESTION_DURATION_SEC = 40;
 
-    // 4-character/digit room codes mapped to isolated Firebase room paths
     const ROOM_CODES = {
       "1234": { id: "ROOM_A", title: "Room A" },
       "abcd": { id: "ROOM_B", title: "Room B" },
@@ -288,13 +287,14 @@
     let activeRoom = null;
     let unsubPlayers = null;
     let unsubAnswers = null;
+    let unsubGame = null;
     let qIdx = -1;
     let qStartedAt = null;
     let qDurationSec = QUESTION_DURATION_SEC;
-    let timerInterval = null;
     let playersData = {};
     let allAnswersData = {};
     let latestLeaderboard = [];
+    let timerInterval = null;
 
     const joinedCount = document.getElementById("joinedCount");
     const fsBtn = document.getElementById("fsBtn");
@@ -544,6 +544,10 @@
         unsubAnswers();
         unsubAnswers = null;
       }
+      if (typeof unsubGame === "function") {
+        unsubGame();
+        unsubGame = null;
+      }
     }
 
     function resetLocalRoomView() {
@@ -565,6 +569,49 @@
       qDisplay.textContent = 'Scan the QR code to join. Click "Start" when everyone is ready.';
       statusErr.textContent = "";
       syncControlsState();
+    }
+
+    function applyGameStateFromSnapshot(game) {
+      if (!game || typeof game !== "object") return;
+      const idx = typeof game.qIndex === "number" ? game.qIndex : -1;
+      qDurationSec = typeof game.durationSec === "number" ? game.durationSec : QUESTION_DURATION_SEC;
+
+      if (idx < 0) {
+        stopTimerInterval();
+        qIdx = -1;
+        qStartedAt = null;
+        updateProjectorTimerDisplay();
+        optsPreview.style.display = "none";
+        lobbyQrBox.style.display = "flex";
+        renderQrCode(MOBILE_URL);
+        qBadge.textContent = "STANDBY";
+        qDisplay.textContent = 'Scan the QR code to join. Click "Start" when everyone is ready.';
+        feed.innerHTML = "";
+        syncControlsState();
+        return;
+      }
+
+      qIdx = idx;
+      const currentMcq = MCQS[qIdx];
+      lobbyQrBox.style.display = "none";
+      qBadge.textContent = `QUESTION ${qIdx + 1} / ${MCQS.length}`;
+      qDisplay.textContent = game.qText || (currentMcq ? currentMcq.q : `Question #${qIdx + 1}`);
+      renderProjectorOptions(currentMcq || (game.options ? { options: game.options } : null));
+      renderLiveFeedForCurrentQ();
+      syncControlsState();
+
+      if (game.qStartedAt) {
+        startProjectorTimer(game.qStartedAt, qDurationSec);
+      } else {
+        stopTimerInterval();
+        qStartedAt = null;
+        updateProjectorTimerDisplay();
+      }
+
+      if (game.showLeaderboard) {
+        renderCelebrationScreen();
+        celebrationCard.style.display = "block";
+      }
     }
 
     function activateRoomSession(roomObj) {
@@ -592,6 +639,12 @@
         if (reportCard.style.display === "block") renderReportTable();
       }, (err) => {
         statusErr.textContent = `Firebase read error (answers): ${err.message}`;
+      });
+
+      unsubGame = onValue(ref(db, roomPath("game")), (snap) => {
+        applyGameStateFromSnapshot(snap.val());
+      }, (err) => {
+        statusErr.textContent = `Firebase read error (game): ${err.message}`;
       });
     }
 
