@@ -27,7 +27,7 @@
     .timer-pill { display: inline-flex; align-items: center; gap: 8px; background: #1e293b; border: 1px solid #334155; color: #38bdf8; padding: 6px 16px; border-radius: 999px; font-size: 18px; font-weight: 800; }
     .timer-pill.warn { background: rgba(245, 158, 11, 0.18); border-color: #f59e0b; color: #fbbf24; }
     .timer-pill.expired { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #fca5a5; }
-    .question { font-size: 32px; line-height: 1.3; font-weight: 800; min-height: 92px; }
+    .question { font-size: 30px; line-height: 1.38; font-weight: 800; min-height: 92px; }
     .lobby-qr { margin-top: 20px; background: #111c33; border: 1px solid #1e293b; border-radius: 16px; padding: 20px; display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
     .qr-frame { background: #ffffff; padding: 12px; border-radius: 14px; width: 150px; height: 150px; display: inline-flex; align-items: center; justify-content: center; }
     .qr-frame img { width: 150px; height: 150px; display: block; border-radius: 6px; }
@@ -37,7 +37,7 @@
     .lobby-sub { font-size: 15px; color: #94a3b8; margin-top: 8px; line-height: 1.4; }
     .err-note { margin-top: 12px; font-size: 14px; color: #fca5a5; min-height: 20px; }
     .opts-preview { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .opt-box { background: #1e293b; border-radius: 12px; padding: 12px 16px; font-size: 20px; font-weight: 600; color: #e2e8f0; }
+    .opt-box { background: #1e293b; border-radius: 12px; padding: 14px 16px; font-size: 20px; font-weight: 600; color: #e2e8f0; line-height: 1.35; }
     .btns { margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap; }
     button { padding: 12px 20px; font-size: 16px; font-weight: 700; border: none; border-radius: 10px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease; }
     button:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; opacity: 0.95; }
@@ -191,53 +191,99 @@
 
     const MCQS = [
       {
-        q: "1. Who is responsible for safety at work?",
-        options: { A: "Only the safety officer", B: "Only managers", C: "Everyone", D: "Only new employees" },
+        q: "1. کام کی جگہ پر حفاظت کی ذمہ داری کس کی ہے؟",
+        options: {
+          A: "صرف سیفٹی آفیسر کی",
+          B: "صرف مینیجرز کی",
+          C: "ہر ایک کی",
+          D: "صرف نئے ملازمین کی"
+        },
         ans: "C"
       },
       {
-        q: "2. What is the purpose of a chin guard on a safety helmet?",
-        options: { A: "To protect the neck", B: "To keep the helmet securely in place", C: "To protect the eyes", D: "To reduce noise" },
+        q: "2. سیفٹی ہیلمٹ میں چِن گارڈ (Chin Guard) لگانے کا کیا مقصد ہے؟",
+        options: {
+          A: "گردن کی حفاظت کرنا",
+          B: "ہیلمٹ کو سر پر مضبوطی سے برقرار رکھنا",
+          C: "آنکھوں کی حفاظت کرنا",
+          D: "شور کم کرنا"
+        },
         ans: "B"
       },
       {
-        q: "3. During an evacuation, which should you avoid?",
-        options: { A: "Using the lift", B: "Using the stairs", C: "Closing doors behind you", D: "To the assembly point" },
+        q: "3. ایمرجنسی میں عمارت خالی کرتے وقت کس چیز سے گریز کرنا چاہیے؟",
+        options: {
+          A: "لفٹ استعمال کرنے سے",
+          B: "سیڑھیاں استعمال کرنے سے",
+          C: "اپنے پیچھے دروازے بند کرنے سے",
+          D: "اسمبلی پوائنٹ پر جانے سے"
+        },
         ans: "A"
       },
       {
-        q: "4. A small fire starts in an electrical control panel while the power is still ON. Which extinguisher is the most appropriate?",
-        options: { A: "Water", B: "Foam", C: "CO₂", D: "Wet chemical" },
+        q: "4. اگر بجلی آن ہونے کے دوران الیکٹریکل کنٹرول پینل میں آگ لگ جائے تو کون سا فائر ایکسٹنگوشر استعمال کرنا چاہیے؟",
+        options: {
+          A: "پانی والا",
+          B: "فوم والا",
+          C: "CO₂ والا",
+          D: "DCP والا"
+        },
+        ans: "D"
+      },
+      {
+        q: "5. اگر کوئی ورکر درست PPE پہنے ہوئے ہو، تو کیا وہ خطرے کا جائزہ لیے بغیر بھی کام محفوظ طریقے سے کر سکتا ہے؟",
+        options: {
+          A: "درست",
+          B: "غلط"
+        },
+        ans: "B"
+      },
+      {
+        q: "6. تیز دھار یا نوکیلے کناروں والے پرزے کو پکڑنے کا محفوظ طریقہ کیا ہے؟",
+        options: {
+          A: "اسے کناروں سے پکڑنا",
+          B: "مناسب PPE پہن کر احتیاط سے پکڑنا",
+          C: "اسے جلدی سے دوسرے ورکر کو پکڑا دینا",
+          D: "اسے فرش پر چھوڑ دینا"
+        },
+        ans: "B"
+      },
+      {
+        q: "7. آگ لگنے کے لیے کون سی تین چیزیں ضروری ہیں؟",
+        options: {
+          A: "ایندھن، پانی اور حرارت",
+          B: "ایندھن، حرارت اور آکسیجن",
+          C: "حرارت، دھواں اور آکسیجن",
+          D: "ایندھن، آکسیجن اور کاربن ڈائی آکسائیڈ"
+        },
+        ans: "B"
+      },
+      {
+        q: "8. Kaizen کا کیا مطلب ہے؟",
+        options: {
+          A: "پیداوار میں اضافہ",
+          B: "مشاہدہ کرنا",
+          C: "مسلسل بہتری لانا",
+          D: "کام کرنا"
+        },
         ans: "C"
       },
       {
-        q: "5. A worker wearing the correct PPE can safely perform a task even when the underlying hazard has not been assessed.",
-        options: { A: "True", B: "False" },
+        q: "9. درج ذیل میں سے Near Miss (قریب الوقوع حادثہ) کی مثال کون سی ہے؟",
+        options: {
+          A: "ایک ورکر پھسل کر گرتا ہے اور اس کی کلائی ٹوٹ جاتی ہے۔",
+          B: "ایک اوزار بلندی سے گرتا ہے لیکن ورکر کو لگنے سے بال بال بچ جاتا ہے۔",
+          C: "ایک ورکر کو معمولی چوٹ لگتی ہے اور اسے ابتدائی طبی امداد دی جاتی ہے۔",
+          D: "مشین کو طے شدہ مرمت کے لیے بند کیا جاتا ہے۔"
+        },
         ans: "B"
       },
       {
-        q: "6. What is the safest way to handle a sharp-edged component?",
-        options: { A: "Hold it from the edges", B: "Handle it carefully with suitable PPE", C: "Pass it quickly to a colleague", D: "Leave it on the floor" },
-        ans: "B"
-      },
-      {
-        q: "7. Which three elements make up the fire triangle?",
-        options: { A: "Fuel, water and heat", B: "Fuel, heat and oxygen", C: "Heat, smoke and oxygen", D: "Fuel, oxygen and carbon dioxide" },
-        ans: "B"
-      },
-      {
-        q: "8. A small pan of oil catches fire and a worker covers it with a tight-fitting metal lid. Which side of the fire triangle is mainly removed?",
-        options: { A: "Fuel", B: "Heat", C: "Oxygen", D: "None, the lid only hides the flames" },
-        ans: "C"
-      },
-      {
-        q: "9. Which of the following is an example of a near miss?",
-        options: { A: "A worker slips on spilled oil and fractures his wrist", B: "A tool falls and narrowly misses a worker.", C: "A worker gets a small cut and receives first aid", D: "A machine is stopped for scheduled maintenance" },
-        ans: "B"
-      },
-      {
-        q: "10. A near miss should be reported even when nobody is injured.",
-        options: { A: "True", B: "False" },
+        q: "10. اگر کسی Near Miss میں کوئی زخمی نہ ہو، تب بھی کیا اس کی رپورٹ کرنا ضروری ہے؟",
+        options: {
+          A: "درست (True)",
+          B: "غلط (False)"
+        },
         ans: "A"
       }
     ];
