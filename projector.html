@@ -7,9 +7,19 @@
   <style>
     body { font-family: Calibri, "Carlito", "Liberation Sans", sans-serif; background: #020617; color: #f8fafc; margin: 0; padding: 28px; box-sizing: border-box; }
     body:fullscreen { padding: 22px; overflow-y: auto; }
-    button { font-family: inherit; }
+    button, input { font-family: inherit; }
     .top-bar { max-width: 1340px; margin: 0 auto 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; color: #94a3b8; font-size: 17px; }
     .top-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .room-pill { background: #1e293b; border: 1px solid #38bdf8; color: #38bdf8; padding: 5px 14px; border-radius: 999px; font-weight: 800; font-size: 15px; }
+    .btn-switch { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; padding: 7px 14px; font-size: 14px; font-weight: 700; border-radius: 8px; cursor: pointer; }
+    .auth-wrap { max-width: 520px; margin: 48px auto; }
+    .auth-card { background: #0f172a; border: 1px solid #334155; border-radius: 18px; padding: 30px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); }
+    .auth-badge { display: inline-block; background: #172554; color: #60a5fa; padding: 5px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; margin-bottom: 12px; }
+    .auth-title { margin: 0 0 8px; font-size: 28px; font-weight: 800; color: #f8fafc; }
+    .auth-sub { margin: 0 0 20px; font-size: 16px; color: #94a3b8; line-height: 1.45; }
+    .auth-input { width: 100%; padding: 14px 16px; font-size: 20px; font-weight: 800; letter-spacing: 3px; border-radius: 12px; border: 1px solid #475569; background: #020617; color: #f8fafc; box-sizing: border-box; margin-bottom: 14px; }
+    .auth-btn { width: 100%; padding: 14px 20px; font-size: 17px; font-weight: 800; border: none; border-radius: 12px; background: #2563eb; color: #ffffff; cursor: pointer; }
+    .auth-err { margin-top: 12px; font-size: 15px; font-weight: 700; color: #fca5a5; min-height: 20px; }
     .grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px; max-width: 1340px; margin: 0 auto; }
     .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 18px; padding: 26px; }
     .q-header-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -76,79 +86,94 @@
   </style>
 </head>
 <body>
-  <div class="top-bar">
-    <div><strong>SAFETY QUIZ 2027:</strong> 10 Questions (40s Timer / Manual Control)</div>
-    <div class="top-right">
-      <div>Joined Participants: <strong id="joinedCount" style="color:#38bdf8;">0</strong></div>
-      <button class="btn-fs" id="fsBtn" title="Toggle Fullscreen (Press Esc to exit)">Fullscreen</button>
+  <div id="projAuthScreen" class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-badge">ROOM AUTHENTICATION</div>
+      <h1 class="auth-title">Enter 4-Digit Room Code</h1>
+      <p class="auth-sub">Enter your room's 4-character/digit code to open that room's isolated quiz control session.</p>
+      <input id="projCodeInput" class="auth-input" type="text" maxlength="4" placeholder="4-digit code" autocomplete="off" />
+      <button id="projUnlockBtn" class="auth-btn">Open Room Projector</button>
+      <div id="projAuthErr" class="auth-err"></div>
     </div>
   </div>
 
-  <div class="grid">
-    <div class="card">
-      <div class="q-header-row">
-        <div class="badge" id="qBadge" style="margin-bottom:0;">STANDBY</div>
-        <div class="timer-pill" id="timerPill">Timer: <span id="timerVal">40s</span></div>
+  <div id="projMainScreen" style="display:none;">
+    <div class="top-bar">
+      <div><strong>SAFETY QUIZ 2027:</strong> 10 Questions (40s Timer / Manual Control)</div>
+      <div class="top-right">
+        <span class="room-pill" id="activeRoomLabel">Room —</span>
+        <div>Joined Participants: <strong id="joinedCount" style="color:#38bdf8;">0</strong></div>
+        <button class="btn-switch" id="switchRoomBtn">Change Room Code</button>
+        <button class="btn-fs" id="fsBtn" title="Toggle Fullscreen (Press Esc to exit)">Fullscreen</button>
       </div>
-      <div class="question" id="qDisplay">Scan the QR code to join. Click "Start" when everyone is ready.</div>
+    </div>
 
-      <div class="lobby-qr" id="lobbyQrBox">
-        <div class="qr-frame" id="qrCodeContainer"></div>
-        <div class="lobby-meta">
-          <div class="lobby-title">Join on Your Mobile</div>
-          <div class="lobby-url" id="mobileJoinUrl"></div>
-          <div class="lobby-sub">Scan the QR code with your phone camera, enter your name, and wait for the host to click <strong>Start</strong>.</div>
+    <div class="grid">
+      <div class="card">
+        <div class="q-header-row">
+          <div class="badge" id="qBadge" style="margin-bottom:0;">STANDBY</div>
+          <div class="timer-pill" id="timerPill">Timer: <span id="timerVal">40s</span></div>
         </div>
+        <div class="question" id="qDisplay">Scan the QR code to join. Click "Start" when everyone is ready.</div>
+
+        <div class="lobby-qr" id="lobbyQrBox">
+          <div class="qr-frame" id="qrCodeContainer"></div>
+          <div class="lobby-meta">
+            <div class="lobby-title">Join on Your Mobile</div>
+            <div class="lobby-url" id="mobileJoinUrl"></div>
+            <div class="lobby-sub">Scan the QR code with your phone camera, enter your 4-digit room code and name, and wait for <strong>Start</strong>.</div>
+          </div>
+        </div>
+
+        <div class="opts-preview" id="optsPreview" style="display:none;">
+          <div class="opt-box" id="pOptA"></div>
+          <div class="opt-box" id="pOptB"></div>
+          <div class="opt-box" id="pOptC"></div>
+          <div class="opt-box" id="pOptD"></div>
+        </div>
+
+        <div class="btns">
+          <button class="btn-next" id="nextQ">Start</button>
+          <button class="btn-leaderboard" id="showLeaderboard" disabled>Leaderboard</button>
+          <button class="btn-report" id="showReport" disabled>Final Report</button>
+          <button class="btn-reset" id="resetAll">Reset Session</button>
+        </div>
+        <div class="err-note" id="statusErr"></div>
       </div>
 
-      <div class="opts-preview" id="optsPreview" style="display:none;">
-        <div class="opt-box" id="pOptA"></div>
-        <div class="opt-box" id="pOptB"></div>
-        <div class="opt-box" id="pOptC"></div>
-        <div class="opt-box" id="pOptD"></div>
+      <div class="card">
+        <h2 style="margin-top:0; margin-bottom:16px;">Live Answers</h2>
+        <div class="feed-box" id="feed"></div>
       </div>
+    </div>
 
-      <div class="btns">
-        <button class="btn-next" id="nextQ">Start</button>
-        <button class="btn-leaderboard" id="showLeaderboard" disabled>Leaderboard</button>
-        <button class="btn-report" id="showReport" disabled>Final Report</button>
-        <button class="btn-reset" id="resetAll">Reset Session</button>
+    <div class="card" id="celebrationCard">
+      <div class="confetti-layer" id="confettiLayer"></div>
+      <div class="celeb-head">
+        <div class="celeb-pill">TOP 3 CHAMPIONS CELEBRATION</div>
+        <h2 class="celeb-title">Congratulations to Our Top Performers!</h2>
+        <p class="celeb-sub">Ranked by highest correct answers and fastest correct response tie-breaker</p>
       </div>
-      <div class="err-note" id="statusErr"></div>
+      <div class="podium-grid" id="podiumGrid"></div>
     </div>
 
-    <div class="card">
-      <h2 style="margin-top:0; margin-bottom:16px;">Live Answers</h2>
-      <div class="feed-box" id="feed"></div>
+    <div class="card" id="reportCard">
+      <div class="report-head">
+        <h2 style="margin:0;">Final Leaderboard & Report</h2>
+        <button class="btn-csv" id="downloadCsv">Download Report (CSV)</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Position</th>
+            <th>Participant</th>
+            <th>Correct Answers</th>
+            <th>Attempted</th>
+          </tr>
+        </thead>
+        <tbody id="reportRows"></tbody>
+      </table>
     </div>
-  </div>
-
-  <div class="card" id="celebrationCard">
-    <div class="confetti-layer" id="confettiLayer"></div>
-    <div class="celeb-head">
-      <div class="celeb-pill">TOP 3 CHAMPIONS CELEBRATION</div>
-      <h2 class="celeb-title">Congratulations to Our Top Performers!</h2>
-      <p class="celeb-sub">Ranked by highest correct answers and fastest correct response tie-breaker</p>
-    </div>
-    <div class="podium-grid" id="podiumGrid"></div>
-  </div>
-
-  <div class="card" id="reportCard">
-    <div class="report-head">
-      <h2 style="margin:0;">Final Leaderboard & Report</h2>
-      <button class="btn-csv" id="downloadCsv">Download Report (CSV)</button>
-    </div>
-    <table>
-      <thead>
-        <tr>
-          <th>Position</th>
-          <th>Participant</th>
-          <th>Correct Answers</th>
-          <th>Attempted</th>
-        </tr>
-      </thead>
-      <tbody id="reportRows"></tbody>
-    </table>
   </div>
 
   <script type="module">
@@ -156,6 +181,14 @@
     import { ref, set, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const QUESTION_DURATION_SEC = 40;
+
+    // 4-character/digit room codes mapped to isolated Firebase room paths
+    const ROOM_CODES = {
+      "1234": { id: "ROOM_A", title: "Room A" },
+      "abcd": { id: "ROOM_B", title: "Room B" },
+      "5678": { id: "ROOM_C", title: "Room C" },
+      "wxyz": { id: "ROOM_D", title: "Room D" }
+    };
 
     const MCQS = [
       {
@@ -216,6 +249,13 @@
     const urlEl = document.getElementById("mobileJoinUrl");
     const qrContainer = document.getElementById("qrCodeContainer");
     const statusErr = document.getElementById("statusErr");
+    const projAuthScreen = document.getElementById("projAuthScreen");
+    const projMainScreen = document.getElementById("projMainScreen");
+    const projCodeInput = document.getElementById("projCodeInput");
+    const projUnlockBtn = document.getElementById("projUnlockBtn");
+    const projAuthErr = document.getElementById("projAuthErr");
+    const activeRoomLabel = document.getElementById("activeRoomLabel");
+    const switchRoomBtn = document.getElementById("switchRoomBtn");
 
     if (urlEl) {
       urlEl.textContent = MOBILE_URL;
@@ -245,6 +285,9 @@
 
     renderQrCode(MOBILE_URL);
 
+    let activeRoom = null;
+    let unsubPlayers = null;
+    let unsubAnswers = null;
     let qIdx = -1;
     let qStartedAt = null;
     let qDurationSec = QUESTION_DURATION_SEC;
@@ -270,6 +313,10 @@
     const confettiLayer = document.getElementById("confettiLayer");
     const reportCard = document.getElementById("reportCard");
     const reportRows = document.getElementById("reportRows");
+
+    function roomPath(sub) {
+      return `rooms/${activeRoom.id}/${sub}`;
+    }
 
     function stopTimerInterval() {
       if (timerInterval) {
@@ -488,26 +535,96 @@
       });
     }
 
-    onValue(ref(db, "players"), (snap) => {
-      playersData = snap.val() || {};
-      joinedCount.textContent = Object.keys(playersData).length;
-      if (celebrationCard.style.display === "block") renderCelebrationScreen();
-      if (reportCard.style.display === "block") renderReportTable();
-    }, (err) => {
-      statusErr.textContent = `Firebase read error (players): ${err.message}`;
+    function detachRoomListeners() {
+      if (typeof unsubPlayers === "function") {
+        unsubPlayers();
+        unsubPlayers = null;
+      }
+      if (typeof unsubAnswers === "function") {
+        unsubAnswers();
+        unsubAnswers = null;
+      }
+    }
+
+    function resetLocalRoomView() {
+      stopTimerInterval();
+      qIdx = -1;
+      qStartedAt = null;
+      qDurationSec = QUESTION_DURATION_SEC;
+      playersData = {};
+      allAnswersData = {};
+      joinedCount.textContent = "0";
+      updateProjectorTimerDisplay();
+      feed.innerHTML = "";
+      celebrationCard.style.display = "none";
+      reportCard.style.display = "none";
+      optsPreview.style.display = "none";
+      lobbyQrBox.style.display = "flex";
+      renderQrCode(MOBILE_URL);
+      qBadge.textContent = "STANDBY";
+      qDisplay.textContent = 'Scan the QR code to join. Click "Start" when everyone is ready.';
+      statusErr.textContent = "";
+      syncControlsState();
+    }
+
+    function activateRoomSession(roomObj) {
+      detachRoomListeners();
+      activeRoom = roomObj;
+      sessionStorage.setItem("proj_room_code_v1", roomObj.code);
+      activeRoomLabel.textContent = `${roomObj.title} (Code: ${roomObj.code})`;
+      projAuthScreen.style.display = "none";
+      projMainScreen.style.display = "block";
+      resetLocalRoomView();
+
+      unsubPlayers = onValue(ref(db, roomPath("players")), (snap) => {
+        playersData = snap.val() || {};
+        joinedCount.textContent = Object.keys(playersData).length;
+        if (celebrationCard.style.display === "block") renderCelebrationScreen();
+        if (reportCard.style.display === "block") renderReportTable();
+      }, (err) => {
+        statusErr.textContent = `Firebase read error (players): ${err.message}`;
+      });
+
+      unsubAnswers = onValue(ref(db, roomPath("answers")), (snap) => {
+        allAnswersData = snap.val() || {};
+        renderLiveFeedForCurrentQ();
+        if (celebrationCard.style.display === "block") renderCelebrationScreen();
+        if (reportCard.style.display === "block") renderReportTable();
+      }, (err) => {
+        statusErr.textContent = `Firebase read error (answers): ${err.message}`;
+      });
+    }
+
+    function handleProjectorCodeSubmit() {
+      const entered = projCodeInput.value.trim().toLowerCase();
+      const matched = ROOM_CODES[entered];
+      if (!matched) {
+        projAuthErr.textContent = "Invalid 4-character/digit room code. Please try again.";
+        return;
+      }
+      projAuthErr.textContent = "";
+      activateRoomSession({ ...matched, code: entered });
+    }
+
+    projUnlockBtn.addEventListener("click", handleProjectorCodeSubmit);
+    projCodeInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleProjectorCodeSubmit();
     });
 
-    onValue(ref(db, "answers"), (snap) => {
-      allAnswersData = snap.val() || {};
-      renderLiveFeedForCurrentQ();
-      if (celebrationCard.style.display === "block") renderCelebrationScreen();
-      if (reportCard.style.display === "block") renderReportTable();
-    }, (err) => {
-      statusErr.textContent = `Firebase read error (answers): ${err.message}`;
+    switchRoomBtn.addEventListener("click", () => {
+      detachRoomListeners();
+      stopTimerInterval();
+      activeRoom = null;
+      sessionStorage.removeItem("proj_room_code_v1");
+      projMainScreen.style.display = "none";
+      projAuthScreen.style.display = "block";
+      projCodeInput.value = "";
+      projAuthErr.textContent = "";
+      projCodeInput.focus();
     });
 
     nextBtn.addEventListener("click", async () => {
-      if (qIdx >= MCQS.length - 1) return;
+      if (!activeRoom || qIdx >= MCQS.length - 1) return;
       statusErr.textContent = "";
       const nextIndex = qIdx + 1;
       const currentMcq = MCQS[nextIndex];
@@ -525,7 +642,8 @@
       startProjectorTimer(startedAt, QUESTION_DURATION_SEC);
 
       try {
-        await set(ref(db, "game"), {
+        await set(ref(db, roomPath("game")), {
+          roomId: activeRoom.id,
           qIndex: qIdx,
           qText: currentMcq.q,
           options: currentMcq.options,
@@ -541,21 +659,21 @@
     });
 
     leaderboardBtn.addEventListener("click", async () => {
-      if (qIdx !== MCQS.length - 1) return;
+      if (!activeRoom || qIdx !== MCQS.length - 1) return;
       statusErr.textContent = "";
       renderCelebrationScreen();
       celebrationCard.style.display = "block";
       celebrationCard.scrollIntoView({ behavior: "smooth", block: "start" });
 
       try {
-        await update(ref(db, "game"), { showLeaderboard: true });
+        await update(ref(db, roomPath("game")), { showLeaderboard: true });
       } catch (err) {
         statusErr.textContent = `Firebase leaderboard sync error: ${err.message}`;
       }
     });
 
     reportBtn.addEventListener("click", () => {
-      if (qIdx !== MCQS.length - 1) return;
+      if (!activeRoom || qIdx !== MCQS.length - 1) return;
       renderReportTable();
       reportCard.style.display = "block";
       reportCard.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -563,10 +681,11 @@
 
     document.getElementById("downloadCsv").addEventListener("click", () => {
       const rows = computeLeaderboard();
-      const header = ["Position", "Participant", "Correct Answers", "Total Questions", "Attempted"];
+      const header = ["Room", "Position", "Participant", "Correct Answers", "Total Questions", "Attempted"];
       const csvLines = [
         header.join(","),
         ...rows.map((r, i) => [
+          `"${activeRoom ? activeRoom.title : ""}"`,
           i + 1,
           `"${String(r.name).replace(/"/g, '""')}"`,
           r.correct,
@@ -578,12 +697,13 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `quiz-report-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `quiz-report-${activeRoom ? activeRoom.id.toLowerCase() : "room"}-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     });
 
     document.getElementById("resetAll").addEventListener("click", async () => {
+      if (!activeRoom) return;
       statusErr.textContent = "";
       stopTimerInterval();
       qIdx = -1;
@@ -601,7 +721,8 @@
       syncControlsState();
 
       try {
-        await set(ref(db, "game"), {
+        await set(ref(db, roomPath("game")), {
+          roomId: activeRoom.id,
           qIndex: -1,
           qText: "",
           options: null,
@@ -611,15 +732,17 @@
           durationSec: QUESTION_DURATION_SEC,
           showLeaderboard: false
         });
-        await set(ref(db, "answers"), null);
-        await set(ref(db, "players"), null);
+        await set(ref(db, roomPath("answers")), null);
+        await set(ref(db, roomPath("players")), null);
       } catch (err) {
         statusErr.textContent = `Firebase reset error: ${err.message}`;
       }
     });
 
-    syncControlsState();
-    updateProjectorTimerDisplay();
+    const savedProjCode = (sessionStorage.getItem("proj_room_code_v1") || "").toLowerCase();
+    if (savedProjCode && ROOM_CODES[savedProjCode]) {
+      activateRoomSession({ ...ROOM_CODES[savedProjCode], code: savedProjCode });
+    }
   </script>
 </body>
 </html>
